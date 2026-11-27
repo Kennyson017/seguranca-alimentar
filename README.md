@@ -11,6 +11,7 @@ Equipe: Ana Beatriz Fontes, Christiano Henrique Pires Lacerda e Kennyson Chaves 
 | --- | --- |
 | [01-relatorio-pi-empreendedorismo.pdf](01-relatorio-pi-empreendedorismo.pdf) | Relatório dos Encontros 1 a 4 (ABNT) |
 | [02-apresentacao-pitch.pdf](02-apresentacao-pitch.pdf) | Apresentação do pitch (NABC + validação) |
+| [03-guia-de-acesso.pdf](03-guia-de-acesso.pdf) | Guia com links, QR codes e capturas de todas as visualizações |
 
 ## Visualizações (abrem no navegador)
 
