@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estufa de tomate em 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: prancha técnica de arquiteto, sóbria, exata
+   IDEA: a prancha de projeto que se gira na mão, com cotas e legenda de peças
+   PICTURE: a própria estufa em 3D, com as camadas ligáveis
+   COLOUR and TYPE: branco, preto, planos de concreto, amarelo de segurança só nas cotas; Hanken Grotesk
+   LAYOUT: título pequeno no canto, viewport grande, ficha da peça clicada ao lado */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111110,#ecebe7);--mute:light-dark(#5d5d58,#a7a6a0);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--accent:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;padding:20px max(4vw,16px) 12px}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-weight:600;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:15px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#view{position:relative;min-height:clamp(440px,72vh,760px);background:var(--plane);overflow:hidden;touch-action:none}
+#view canvas{display:block}
+.lbl{font:600 13px "Hanken Grotesk",sans-serif;color:#111;background:var(--accent);padding:1px 6px;border-radius:2px;white-space:nowrap;pointer-events:none}
+.tag{font:500 13px "Hanken Grotesk",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:2px;white-space:nowrap;pointer-events:none}
+.views{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+button{font:500 14px "Hanken Grotesk",sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);z-index:2;pointer-events:none}
+aside{padding:20px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:20px}
+aside h2{font-size:17px;margin:0 0 8px;font-weight:600}
+.layers{display:flex;flex-wrap:wrap;gap:6px}
+#info .nm{font-size:20px;font-weight:600;line-height:1.2;margin:0 0 4px}
+#info .ds{margin:0;color:var(--mute);font-size:15px}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.band{padding:clamp(24px,3vw,40px) max(4vw,16px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px}
+.grid h3{font-size:17px;margin:0 0 6px}
+.grid p{margin:0;color:var(--mute);font-size:15px;max-width:60ch}
+.err{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}#view{height:60vh}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Estufa de varanda para 4 tomateiros: 120 × 60 × 180 cm</h1>
+  <p>Estrutura em PVC 25 mm, filme de 100 µm, ESP32 + ESP32-CAM</p>
+</header>
+<div class="wrap">
+  <div id="view">
+    <div class="views" role="group" aria-label="Vistas">
+      <button data-v="iso" aria-pressed="true">Isométrica</button>
+      <button data-v="front" aria-pressed="false">Frente</button>
+      <button data-v="side" aria-pressed="false">Lateral</button>
+      <button data-v="top" aria-pressed="false">Topo</button>
+    </div>
+    <div class="hint">Arraste para girar · role ou pince para zoom · toque numa peça para ver a ficha</div>
+    <div class="err" id="err">O modelo 3D precisa de WebGL. Abra esta página num navegador atualizado.</div>
+  </div>
+  <aside>
+    <section>
+      <h2>Camadas</h2>
+      <div class="layers" role="group" aria-label="Camadas">
+        <button data-l="filme" aria-pressed="true">Filme</button>
+        <button data-l="cotas" aria-pressed="true">Cotas</button>
+        <button data-l="plantas" aria-pressed="true">Plantas</button>
+        <button data-l="agua" aria-pressed="true">Hidráulica</button>
+        <button data-l="eletrica" aria-pressed="true">Elétrica</button>
+        <button data-l="cortina" aria-pressed="false">Cortina fechada</button>
+      </div>
+    </section>
+    <section id="info" aria-live="polite">
+      <p class="nm">Toque numa peça</p>
+      <p class="ds">A ficha mostra o que é, a medida e a quantidade de cada item do projeto.</p>
+    </section>
+    <section>
+      <h2>Ficha geral</h2>
+      <dl>
+        <dt>Volume interno</dt><dd>1,3 m³</dd>
+        <dt>Área de cultivo</dt><dd>0,72 m²</dd>
+        <dt>Tubo PVC 25 mm (3 barras de 6 m)</dt><dd>15,1 m</dd>
+        <dt>Tês / joelhos 25 mm</dt><dd>12 / 8</dd>
+        <dt>Reservatório</dt><dd>40 L</dd>
+        <dt>Placa LED</dt><dd>100 W</dd>
+        <dt>Luz do LED no dossel</dt><dd>271 µmol/m²/s</dd>
+        <dt>Pico no barramento 12 V</dt><dd>17,8 W</dd>
+      </dl>
+    </section>
+  </aside>
+</div>
+<section class="band">
+  <div class="grid">
+    <div><h3>Canto sem conexão especial</h3><p>Joelho 90° no plano da frente, niple de 4,4 cm e um tê cuja derivação recebe a barra de profundidade, que fica 7 cm para dentro.</p></div>
+    <div><h3>Vasos em zigue-zague</h3><p>Quatro vasos de feltro de 20 L não cabem em linha nos 114 cm internos. Alternados, ficam a 36 cm um do outro.</p></div>
+    <div><h3>Eletrônica fora da área molhada</h3><p>Caixa e reservatório ficam por fora, na lateral esquerda de quem olha de frente. Os cabos entram por baixo da caixa, fazendo pingadeira.</p></div>
+  </div>
+</section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+{
+const W=117,D=57,H=177,ZM=90,OFF=7,R=1.25;
+const host=document.getElementById('view');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setClearColor(0x000000,0);}catch(e){document.getElementById('err').style.display='grid';throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+host.appendChild(renderer.domElement);
+const lr=new CSS2DRenderer();lr.domElement.style.cssText='position:absolute;inset:0;pointer-events:none';host.appendChild(lr.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,1,3000);
+const ctr=new OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.target.set(W/2+15,80,D/2);
+scene.add(new THREE.HemisphereLight(0xffffff,0x888880,1.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-150,300,200);sun.castShadow=true;
+sun.shadow.camera.left=-200;sun.shadow.camera.right=200;sun.shadow.camera.top=250;sun.shadow.camera.bottom=-100;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const L={};for(const k of ['estrutura','filme','cotas','plantas','agua','eletrica','cortina','aberta'])L[k]=new THREE.Group(),scene.add(L[k]);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o));
+const pvc=M(0x7a4a2a),fit=M(0x5e3820),feltro=M(0x2b2b29,{roughness:1}),terra=M(0x3d2b1f,{roughness:1}),folha=M(0x3f7d3a),tomate=M(0xd23b2a,{roughness:.4}),preto=M(0x1b1b1b),branco=M(0xf2f2ee),azul=M(0x2f6fb3,{transparent:true,opacity:.55}),fio=M(0xd12f2f),tubo=M(0x111111);
+const film=new THREE.MeshStandardMaterial({color:0xe8f1f4,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false,roughness:.2});
+const tela=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.55,side:THREE.DoubleSide,wireframe:true});
+const v=(x,y,z)=>new THREE.Vector3(x,y,z);
+function info(o,nome,desc,dados){o.userData={nome,desc,dados};return o}
+function rod(a,b,r,mat,grp,meta){const d=b.clone().sub(a),len=d.length();const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,16),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(v(0,1,0),d.normalize());m.castShadow=true;if(meta)info(m,...meta);grp.add(m);return m}
+function box(w,h,d,mat,pos,grp,meta){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.copy(pos);m.castShadow=m.receiveShadow=true;if(meta)info(m,...meta);grp.add(m);return m}
+function node(p,meta){const m=new THREE.Mesh(new THREE.SphereGeometry(R*1.7,14,10),fit);m.position.copy(p);info(m,...meta);L.estrutura.add(m)}
+// piso
+const piso=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.ShadowMaterial({opacity:.18}));piso.rotation.x=-Math.PI/2;piso.position.y=-R;piso.receiveShadow=true;scene.add(piso);
+// estrutura
+const S='estrutura';
+const mV=['Montante frontal','Tubo PVC soldável 25 mm. Sustenta a frente da estufa.',[['Corte','174,4 cm'],['Entre eixos','177 cm'],['Quantidade','2']]];
+const mT1=['Montante traseiro inferior','Vai do piso até o tê da travessa a 90 cm.',[['Corte','87,4 cm'],['Quantidade','2']]];
+const mT2=['Montante traseiro superior','Do tê da travessa até o joelho do topo.',[['Corte','84,4 cm'],['Quantidade','2']]];
+const mWb=['Largura inferior','Liga os cantos de baixo, entre os tês.',[['Corte','100,4 cm'],['Quantidade','2']]];
+const mWt=['Largura superior (meia barra)','Duas metades por lado, unidas pelo tê central que segura a travessa do LED.',[['Corte','48,9 cm'],['Quantidade','4']]];
+const mMid=['Travessa traseira','A 90 cm do piso. Apoio dos fitilhos e da fiação dos sensores.',[['Corte','114,4 cm'],['Quantidade','1']]];
+const mD=['Barra de profundidade','Encaixa na derivação do tê, 7 cm para dentro do montante.',[['Corte','54,4 cm'],['Quantidade','4']]];
+const mLed=['Travessa central do LED','Atravessa o topo no meio da largura. A placa de LED pende dela por corda com catraca.',[['Corte','54,4 cm'],['Quantidade','1']]];
+const mN=['Niple joelho–tê','Pedaço curto entre o joelho do canto e o tê da barra de profundidade.',[['Corte','4,4 cm'],['Quantidade','8']]];
+const jM=['Joelho 90° soldável 25 mm','Une montante e barra de largura em cada canto.',[['Quantidade','8'],['Dedução por ponta','1,3 cm']]];
+const tM=['Tê 90° soldável 25 mm','Canto (8), centro do topo (2) e travessa traseira (2).',[['Quantidade','12'],['Dedução por ponta','1,3 cm']]];
+for(const z of [0,D]){
+  for(const x of [0,W]){
+    if(z===0)rod(v(x,0,z),v(x,H,z),R,pvc,L[S],mV);else{rod(v(x,0,z),v(x,ZM,z),R,pvc,L[S],mT1);rod(v(x,ZM,z),v(x,H,z),R,pvc,L[S],mT2);node(v(x,ZM,z),tM)}
+    for(const y of [0,H]){node(v(x,y,z),jM);const xt=x===0?OFF:W-OFF;rod(v(x,y,z),v(xt,y,z),R,pvc,L[S],mN);node(v(xt,y,z),tM)}
+  }
+  rod(v(OFF,0,z),v(W-OFF,0,z),R,pvc,L[S],mWb);
+  rod(v(OFF,H,z),v(W/2,H,z),R,pvc,L[S],mWt);rod(v(W/2,H,z),v(W-OFF,H,z),R,pvc,L[S],mWt);node(v(W/2,H,z),tM);
+}
+rod(v(0,ZM,D),v(W,ZM,D),R,pvc,L[S],mMid);
+for(const x of [OFF,W-OFF])for(const y of [0,H])rod(v(x,y,0),v(x,y,D),R,pvc,L[S],mD);
+rod(v(W/2,H,0),v(W/2,H,D),R,pvc,L[S],mLed);
+// filme
+const fM=['Filme agrícola 100 µm','Lona transparente 6 × 3 m. As 5 faces somam 7,2 m²; com sobreposição, 9 m².',[['Espessura','100 µm'],['Área com sobra','9,0 m²']]];
+function pane(w,h,pos,rot,grp,meta){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),film);m.position.copy(pos);m.rotation.set(...rot);if(meta)info(m,...meta);(grp||L.filme).add(m);return m}
+pane(W+3,H+3,v(W/2,H/2,D+R),[0,0,0],null,fM);
+pane(D+3,H+3,v(-R,H/2,D/2),[0,Math.PI/2,0],null,fM);
+pane(D+3,H+3,v(W+R,H/2,D/2),[0,Math.PI/2,0],null,fM);
+pane(W+3,D+3,v(W/2,H+R,D/2),[Math.PI/2,0,0],null,fM);
+pane(W+3,H+3,v(W/2,H/2,-R),[0,0,0],L.cortina,['Cortina frontal (fechada)','Presa por velcro. Fechada, segura umidade; aberta, ventila acima de 32 °C.',[['Medida','120 × 180 cm']]]);
+const rolo=rod(v(0,H-6,-R-2),v(W,H-6,-R-2),4,new THREE.MeshStandardMaterial({color:0xe8f1f4,transparent:true,opacity:.6,roughness:.3}),L.aberta,['Cortina frontal (enrolada)','Aberta para ventilação e acesso. Use o botão Cortina fechada para ver fechada.',[['Medida','120 × 180 cm']]]);
+pane(W+3,10,v(W/2,H-1,-R),[0,0,0],L.aberta);
+L.cortina.visible=false;
+// tela e ventoinhas (lateral esquerda, alto) e entrada de ar (lateral direita, baixo)
+const fanM=['Ventoinha 120 mm 12 V','Exaustão no alto da lateral direita (olhando de frente): o ar quente sobe. Liga acima de 28 °C ou 85% UR.',[['Quantidade','2'],['Vazão','50 CFM cada'],['Consumo','2,4 W cada']]];
+for(const z of [17,40]){const g=box(2.5,12,12,preto,v(-R-1.5,150,z),L.eletrica,fanM);const h=new THREE.Mesh(new THREE.TorusGeometry(5,.6,8,24),branco);h.position.set(-R-3,150,z);h.rotation.y=Math.PI/2;L.eletrica.add(h)}
+pane(30,20,v(W+R+.1,25,D/2),[0,Math.PI/2,0],null,['Janela de entrada de ar','Tela antiafídeo 50 mesh, baixa e do lado oposto às ventoinhas, para o ar cruzar a estufa.',[['Medida','30 × 20 cm']]]).material=tela;
+// plantas
+const pots=[[16.5,18],[44.5,40],[72.5,18],[100.5,40]];
+const potM=['Vaso de feltro 20 L','Feltro drena e mantém a raiz fresca. Um sensor capacitivo e um gotejador por vaso.',[['Diâmetro','≈ 30 cm'],['Quantidade','4'],['Substrato','80 L no total']]];
+const plM=['Tomateiro cereja','Haste única, conduzida por fitilho amarrado na barra superior.',[['Altura esperada','até 1,6 m'],['Água','1,2–2,0 L/dia']]];
+pots.forEach(([x,z],i)=>{
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(15,14,28,28),feltro);p.position.set(x,14,z);p.castShadow=p.receiveShadow=true;info(p,...potM);L.plantas.add(p);
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(14.5,14.5,1,28),terra);t.position.set(x,27.6,z);L.plantas.add(t);
+  rod(v(x,28,z),v(x+1,150,z),.7,folha,L.plantas,plM);
+  rod(v(x+1,150,z),v(x+1,H,z),.15,branco,L.plantas,['Fitilho de tutoramento','Amarrado na barra superior, sustenta a haste.',[['Tipo','fitilho plástico']]]);
+  for(let k=0;k<7;k++){const y=50+k*15,a=k*2.4+i;const f=new THREE.Mesh(new THREE.SphereGeometry(7-k*.3,10,8),folha);f.scale.set(1.4,.45,1);f.position.set(x+Math.cos(a)*7,y,z+Math.sin(a)*7);info(f,...plM);L.plantas.add(f)}
+  for(let k=0;k<3;k++){const a=k*2.1+i;const tm=new THREE.Mesh(new THREE.SphereGeometry(2.2,10,8),tomate);tm.position.set(x+Math.cos(a)*5,70+k*14,z+Math.sin(a)*5);info(tm,...plM);L.plantas.add(tm)}
+  box(1.5,8,.6,M(0x1f6b3a),v(x+9,30,z),L.eletrica,['Sensor de umidade capacitivo v1.2','Lido no ADC1 do ESP32 (GPIO 32–35), alimentado em 3,3 V.',[['Quantidade','4'],['Limiar de rega','45%']]]);
+});
+// LED
+const ledY=H-38;
+box(30,2,30,M(0xf4f4f0,{emissive:0xffd9f4,emissiveIntensity:.35}),v(W/2,ledY,D/2),L.eletrica,['Placa LED quantum board 100 W','Pende da travessa central. Suba a placa conforme o tomateiro cresce, mantendo cerca de 30–40 cm do topo da planta.',[['Fluxo','≈ 260 µmol/s'],['No dossel','271 µmol/m²/s'],['Uso típico','8 h/dia']]]);
+for(const dz of [-12,12])rod(v(W/2,ledY+1,D/2+dz),v(W/2,H,D/2+dz),.25,preto,L.eletrica,['Corda com catraca','Ajusta a altura do LED sem ferramenta.',[['Quantidade','1 par']]]);
+const glow=new THREE.PointLight(0xffc6ef,.6,150);glow.position.set(W/2,ledY-5,D/2);L.eletrica.add(glow);
+// câmera
+box(4,4,3,preto,v(W/2,H-4,4),L.eletrica,['ESP32-CAM (OV2640)','No alto da frente, olhando as plantas. Uma foto a cada 30 min, enviada à VPS por Wi-Fi.',[['Alimentação','5 V'],['Pico','310 mA']]]);
+// reservatório e caixa
+const RX=W+14;
+box(39,26,59,azul,v(RX+19.5,13,D/2),L.agua,['Reservatório 40 L','Caixa organizadora com tampa, fora da estufa. Volume útil 34 L.',[['Autonomia típica','7 dias'],['Autonomia no pico','4 dias']]]);
+box(39,1.2,59,M(0x2a2a2a),v(RX+19.5,26.6,D/2),L.agua);
+box(5,6,10,M(0x333333),v(RX+12,30,D/2+15),L.agua,['Bomba de diafragma RS-385','12 V, 1,5–2 L/min, autoescorvante. Fica fora da água, sobre a tampa.',[['Pulso','40 s'],['Dose','0,25 L por vaso']]]);
+box(3,3,3,M(0xffffff),v(RX+30,8,D/2),L.agua,['Boia de nível','Desliga a bomba quando a água acaba e manda alerta.',[['Ligação','GPIO 27']]]);
+const tubM=['Microtubo 4/7 mm e gotejadores','Da bomba sobe até 40 cm e corre atrás dos vasos, com um gotejador regulável por vaso.',[['Gotejadores','4']]];
+rod(v(RX+12,33,D/2+15),v(RX+12,40,D/2+15),.5,tubo,L.agua,tubM);
+rod(v(RX+12,40,D/2+15),v(W+R,40,D/2+15),.5,tubo,L.agua,tubM);
+rod(v(W+R,40,D/2+15),v(10,40,D/2+15),.5,tubo,L.agua,tubM);
+pots.forEach(([x,z])=>{rod(v(x,40,D/2+15),v(x,29,z),.35,tubo,L.agua,tubM)});
+box(20,20,10,M(0xe9e9e4),v(W+14+10,120,D-2),L.eletrica,['Caixa de eletrônica','ESP32, módulo de 4 relés, buck LM2596, fusível 2 A e a fonte 12 V. Cabos entram por baixo.',[['Medida','20 × 20 × 10 cm'],['Fonte','12 V 10 A']]]);
+const wire=(pts)=>{for(let i=0;i<pts.length-1;i++)rod(pts[i],pts[i+1],.3,fio,L.eletrica,['Cabeamento','Barramento de 12 V para bomba e ventoinhas; 3,3 V para os sensores.',[['Bitola sugerida','0,5 mm² no 12 V']]])};
+wire([v(W+24,110,D-2),v(W+24,100,D),v(W,100,D),v(0,100,D),v(-R,150,30)]);
+wire([v(W+24,110,D-2),v(W+24,40,D),v(RX+12,33,D/2+15)]);
+wire([v(W+24,130,D-2),v(W+24,H,D),v(W/2,H,D),v(W/2,H,D/2),v(W/2,ledY+1,D/2)]);
+wire([v(W+24,110,D-2),v(W+24,ZM,D),v(0,ZM,D)]);
+// cotas
+function dim(a,b,txt,off){const g=L.cotas;const m=new THREE.LineBasicMaterial({color:0x111111});const p=[a.clone().add(off),b.clone().add(off)];g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p),m));for(const q of [a,b])g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([q,q.clone().add(off.clone().multiplyScalar(1.15))]),m));const d=document.createElement('div');d.className='lbl';d.textContent=txt;const o=new CSS2DObject(d);o.position.copy(p[0]).add(p[1]).multiplyScalar(.5);g.add(o)}
+dim(v(-R,0,-R),v(W+R,0,-R),'120 cm',v(0,0,-18));
+dim(v(-R,0,-R),v(-R,0,D+R),'60 cm',v(-18,0,0));
+dim(v(-R,0,-R),v(-R,H+R,-R),'180 cm',v(-18,0,0));
+dim(v(W+R,0,D+R),v(W+R,ZM,D+R),'90 cm',v(0,0,14));
+dim(v(W/2,ledY,-R),v(W/2,H,-R),'≈ 38 cm, ajustável',v(0,0,-10));
+function tag(txt,p){const d=document.createElement('div');d.className='tag';d.textContent=txt;const o=new CSS2DObject(d);o.position.copy(p);L.cotas.add(o)}
+tag('Reservatório 40 L',v(RX+30,-10,D/2-20));tag('Eletrônica',v(W+24,138,D-2));tag('Exaustão',v(-12,166,28));tag('LED 100 W',v(W/2,ledY-8,D/2+22));
+// interação
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+const infoEl=document.getElementById('info');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+let hl=null,hlMat=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+  const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ptr,cam);
+  const vis=[];scene.traverseVisible(o=>{if(o.isMesh&&o.userData.nome)vis.push(o)});
+  const hits=ray.intersectObjects(vis,false);const hit=hits.find(h=>h.object.material!==film)||hits[0];
+  if(hl){hl.material=hlMat;hl=null}
+  if(!hit)return;
+  const o=hit.object;hl=o;hlMat=o.material;const c=o.material.clone();c.emissive=new THREE.Color(0xffe600);c.emissiveIntensity=.55;o.material=c;
+  const u=o.userData;
+  infoEl.innerHTML=`<p class="nm">${esc(u.nome)}</p><p class="ds">${esc(u.desc)}</p>`+(u.dados?`<dl style="margin-top:12px">${u.dados.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:'');
+});
+const VIEWS={iso:[v(-190,230,-260),v(W/2+15,80,D/2)],front:[v(W/2+15,95,-420),v(W/2+15,95,D/2)],side:[v(-430,95,D/2),v(W/2,95,D/2)],top:[v(W/2+15,520,D/2-1),v(W/2+15,0,D/2)]};
+function go(k){const[p,t]=VIEWS[k];const f=Math.max(1,0.78/cam.aspect);cam.position.copy(p).sub(t).multiplyScalar(f).add(t);ctr.target.copy(t);ctr.update();document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k))}
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.l,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);
+  if(k==='cortina'){L.cortina.visible=on;L.aberta.visible=!on}else L[k].visible=on;
+  if(k==='cotas')lr.domElement.style.display=on?'':'none';
+}));
+function theme(){const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+  L.cotas.traverse(o=>{if(o.isLine)o.material.color.set(dark?0xecebe7:0x111111)});}
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);theme();
+function size(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);lr.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(host);size();go('iso');
+renderer.setAnimationLoop(()=>{ctr.update();renderer.render(scene,cam);lr.render(scene,cam)});
+}
+</script>
+</body>
+</html>

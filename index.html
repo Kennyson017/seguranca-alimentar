@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segurança Alimentar · PI Empreendedorismo</title>
+<link rel="icon" href="logo.png">
+<style>
+  :root{--verde:#173F2A;--tomate:#E0442E;--lima:#A8C545;--tinta:#1E2A22;--cinza:#5B6660}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:var(--tinta);background:#fff}
+  header{background:var(--verde);color:#fff;padding:48px 24px 40px}
+  .wrap{max-width:1040px;margin:0 auto}
+  .marca{display:flex;align-items:center;gap:18px}
+  .marca img{width:72px;height:72px}
+  h1{font-family:"Bookman Old Style",Georgia,serif;font-size:40px;margin:0}
+  header p{margin:6px 0 0;font-size:19px;opacity:.92}
+  .lima{color:var(--lima);font-weight:700;letter-spacing:1.4px;text-transform:uppercase;font-size:14px}
+  main{padding:36px 24px 56px}
+  h2{font-family:"Bookman Old Style",Georgia,serif;color:var(--verde);font-size:24px;margin:30px 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+  a.card{display:block;text-decoration:none;color:inherit;background:#ECF3EA;border-radius:16px;padding:20px 22px;transition:transform .15s, box-shadow .15s}
+  a.card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.12)}
+  a.card.destaque{background:#FCE9E6}
+  .card b{display:block;font-family:"Bookman Old Style",Georgia,serif;font-size:19px;color:var(--verde);margin-bottom:6px}
+  .card.destaque b{color:var(--tomate)}
+  .card span{font-size:16px;line-height:1.45;color:var(--tinta)}
+  .card small{display:block;margin-top:10px;color:var(--cinza);font-size:14px}
+  footer{border-top:1px solid #e3e8e2;padding:22px 24px;color:var(--cinza);font-size:15px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="lima">PI Empreendedorismo · UNIFEI · 2026</div>
+  <div class="marca" style="margin-top:12px"><img src="logo.png" alt=""><div>
+    <h1>Segurança Alimentar</h1>
+    <p>Estufa automatizada de tomate para varanda: tomate na varanda, sem depender da rotina</p>
+  </div></div>
+  <p style="margin-top:18px;font-size:16px">Ana Beatriz Fontes · Christiano Henrique Pires Lacerda · Kennyson Chaves Florencio · Prof. Dr. Hugo José Ribeiro Júnior</p>
+</div></header>
+<main class="wrap">
+  <h2>Documentos de entrega</h2>
+  <div class="grid">
+    <a class="card destaque" href="01-relatorio-pi-empreendedorismo.pdf"><b>Relatório (Encontros 1 a 4)</b><span>Desafio, solução e protótipo, hipóteses e riscos, protótipo revisado e próximo experimento. Formatação ABNT.</span><small>PDF · abre no navegador</small></a>
+    <a class="card destaque" href="02-apresentacao-pitch.pdf"><b>Apresentação do pitch</b><span>9 slides no framework NABC (necessidade, abordagem, benefício por custo, concorrência) com validação.</span><small>PDF · abre no navegador</small></a>
+  </div>
+  <h2>Visualizações interativas</h2>
+  <div class="grid">
+    <a class="card" href="codigo/modelo-3d/montagem.html"><b>Animação de montagem (5 min)</b><span>A estufa montada peça por peça com as medidas do projeto, do plano de corte à operação. Espaço pausa; setas trocam de cena.</span><small>3D no navegador · precisa de internet</small></a>
+    <a class="card" href="codigo/modelo-3d/index.html"><b>Modelo 3D interativo</b><span>Gire, aproxime e toque numa peça para ver medida, quantidade e função.</span><small>3D no navegador · precisa de internet</small></a>
+    <a class="card" href="codigo/app-estufa/index.html"><b>Protótipo do aplicativo</b><span>Painel do celular com módulos de rega, luz e clima e cenários simulados (dia típico, nublado, onda de calor, viagem).</span><small>Melhor visto em tela estreita ou no celular</small></a>
+  </div>
+  <h2>Código</h2>
+  <div class="grid">
+    <a class="card" href="https://github.com/Kennyson017/seguranca-alimentar/blob/main/codigo/firmware/prototipo_arduino_uno.ino"><b>Firmware do protótipo</b><span>Arduino Uno: rega por umidade do solo e ciclo de luz de 16 h.</span><small>C++ (Arduino)</small></a>
+    <a class="card" href="https://github.com/Kennyson017/seguranca-alimentar/blob/main/codigo/calculos/dimensionamento.py"><b>Cálculos de dimensionamento</b><span>Cortes, água, luz, térmica e energia da estufa.</span><small>Python</small></a>
+    <a class="card" href="https://github.com/Kennyson017/seguranca-alimentar"><b>Repositório completo</b><span>Todos os arquivos desta entrega no GitHub.</span><small>github.com/Kennyson017/seguranca-alimentar</small></a>
+  </div>
+</main>
+<footer><div class="wrap">Os dados do aplicativo e da animação são simulados a partir das regras e do dimensionamento do projeto técnico; a estufa ainda não foi montada.</div></footer>
+</body>
+</html>

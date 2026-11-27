@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segurança Alimentar · Montagem da estufa de varanda</title>
+<style>
+  :root{--verde:#173F2A;--tomate:#E0442E;--lima:#A8C545;--papel:#FFFFFF}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0d1a13;overflow:hidden;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:#fff}
+  #view{position:fixed;inset:0}
+  canvas{display:block}
+  .serif{font-family:"Bookman Old Style",Georgia,serif}
+  /* marca */
+  #marca{position:fixed;left:40px;top:32px;display:flex;align-items:center;gap:14px;z-index:5;
+    text-shadow:0 1px 8px rgba(0,0,0,.35)}
+  #marca svg{width:54px;height:54px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+  #marca b{font-family:"Bookman Old Style",Georgia,serif;font-size:24px;letter-spacing:.2px}
+  #marca span{display:block;font-size:14px;opacity:.85}
+  /* legenda inferior */
+  #legenda{position:fixed;left:40px;bottom:64px;max-width:660px;z-index:5;
+    background:rgba(23,63,42,.86);backdrop-filter:blur(6px);border-radius:18px;padding:22px 28px 22px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .6s ease, transform .6s ease}
+  #legenda.oculta{opacity:0;transform:translateY(14px)}
+  #kicker{font-size:15px;font-weight:700;letter-spacing:1.6px;color:var(--lima);text-transform:uppercase}
+  #titulo{font-family:"Bookman Old Style",Georgia,serif;font-size:34px;font-weight:700;margin:6px 0 10px;line-height:1.15}
+  #itens{margin:0;padding:0;list-style:none}
+  #itens li{font-size:19px;line-height:1.4;margin:5px 0;padding-left:22px;position:relative;opacity:.42;transition:opacity .5s}
+  #itens li.on{opacity:1}
+  #itens li::before{content:"";position:absolute;left:0;top:.5em;width:10px;height:10px;border-radius:50%;background:var(--tomate)}
+  /* custo */
+  #custo{position:fixed;right:40px;top:32px;z-index:5;text-align:right;background:rgba(255,255,255,.92);color:var(--verde);
+    border-radius:16px;padding:14px 22px;box-shadow:0 8px 24px rgba(0,0,0,.18);transition:opacity .6s}
+  #custo small{display:block;font-size:14px;color:#5B6660;letter-spacing:.4px}
+  #custo b{font-family:"Bookman Old Style",Georgia,serif;font-size:32px}
+  #custo em{display:block;font-style:normal;font-size:14px;color:var(--tomate);font-weight:700;min-height:18px}
+  /* painel de operação */
+  #painel{position:fixed;right:40px;top:150px;z-index:5;width:330px;background:rgba(255,255,255,.94);color:#1E2A22;
+    border-radius:16px;padding:16px 20px;box-shadow:0 8px 24px rgba(0,0,0,.18);transition:opacity .6s}
+  #painel h4{margin:0 0 8px;font-family:"Bookman Old Style",Georgia,serif;color:var(--verde);font-size:19px}
+  #painel div{display:flex;justify-content:space-between;font-size:17px;padding:5px 0;border-top:1px solid #e4ebe3}
+  #painel div:first-of-type{border-top:0}
+  #painel .on{color:var(--tomate);font-weight:700}
+  #painel small{display:block;margin-top:6px;color:#5B6660;font-size:13px}
+  /* cartões de abertura e fim */
+  .cartao{position:fixed;inset:0;display:grid;place-items:center;z-index:6;pointer-events:none;transition:opacity 1s}
+  .cartao .box{text-align:center;background:rgba(23,63,42,.82);backdrop-filter:blur(8px);padding:44px 64px;border-radius:26px;
+    box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .cartao svg{width:110px;height:110px}
+  .cartao h1{font-family:"Bookman Old Style",Georgia,serif;font-size:58px;margin:10px 0 6px}
+  .cartao p{font-size:24px;margin:6px 0;opacity:.95}
+  .cartao .lima{color:var(--lima);font-weight:700;letter-spacing:1.5px;font-size:17px;text-transform:uppercase}
+  /* progresso e controles */
+  #prog{position:fixed;left:40px;right:40px;bottom:26px;height:6px;background:rgba(255,255,255,.25);border-radius:3px;z-index:5;cursor:pointer}
+  #prog i{position:absolute;left:0;top:0;bottom:0;background:var(--tomate);border-radius:3px}
+  #prog s{position:absolute;top:-3px;width:2px;height:12px;background:rgba(255,255,255,.7)}
+  #ctl{position:fixed;right:40px;bottom:44px;z-index:7;display:flex;gap:8px;transition:opacity .5s}
+  #ctl button{font:600 14px Calibri,"Segoe UI",sans-serif;border:0;border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.9);color:var(--verde);cursor:pointer}
+  #ctl span{align-self:center;font-size:14px;background:rgba(0,0,0,.35);padding:6px 10px;border-radius:10px}
+  body.sem-ui #ctl,body.sem-ui #prog{opacity:0;pointer-events:none}
+  body.ocioso #ctl{opacity:0}
+  .lbl{font:700 15px Calibri,"Segoe UI",sans-serif;background:#FFE14D;color:#1E2A22;padding:3px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .lbl.cinza{background:#d9d9d4;color:#555}
+  .lbl.verde{background:#173F2A;color:#fff}
+  #erro{position:fixed;inset:0;display:none;place-items:center;z-index:9;background:#173F2A;font-size:20px;padding:40px;text-align:center}
+</style>
+</head>
+<body>
+<div id="view"></div>
+
+<div id="marca">
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="44" cy="56" r="34" fill="#E0442E"/>
+    <path d="M44 22 l6 10 11 -2 -8 8 5 10 -14 -6 -14 6 5 -10 -8 -8 11 2z" fill="#3E8E41"/>
+    <path d="M44 42 C52 52 55 58 55 64 A11 11 0 0 1 33 64 C33 58 36 52 44 42z" fill="#fff"/>
+    <path d="M78 30 a10 10 0 0 1 0 14 M84 25 a17 17 0 0 1 0 24" stroke="#A8C545" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </svg>
+  <div><b>Segurança Alimentar</b><span>Estufa automatizada de tomate para varanda</span></div>
+</div>
+
+<div id="custo" style="opacity:0"><small>CUSTO DE MATERIAL ACUMULADO</small><b id="custoV">R$ 0,00</b><em id="custoD"></em></div>
+
+<div id="painel" style="opacity:0">
+  <h4>Painel no celular</h4>
+  <div><span>Solo do vaso 3</span><span id="pSolo">47%</span></div>
+  <div><span>Bomba</span><span id="pBomba">desligada</span></div>
+  <div><span>Luz acumulada</span><span id="pLuz">12,4 mol/m²</span></div>
+  <div><span>LED</span><span id="pLed">desligado</span></div>
+  <div><span>Temperatura</span><span id="pTemp">26,0 °C</span></div>
+  <div><span>Ventoinhas</span><span id="pFan">desligadas</span></div>
+  <div><span>Reservatório</span><span id="pRes">34 L</span></div>
+  <small>Simulação da lógica de controle do projeto</small>
+</div>
+
+<div id="legenda" class="oculta">
+  <div id="kicker"></div>
+  <div id="titulo"></div>
+  <ul id="itens"></ul>
+</div>
+
+<div class="cartao" id="abertura" style="opacity:0"><div class="box">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="44" cy="56" r="34" fill="#E0442E"/><path d="M44 22 l6 10 11 -2 -8 8 5 10 -14 -6 -14 6 5 -10 -8 -8 11 2z" fill="#3E8E41"/><path d="M44 42 C52 52 55 58 55 64 A11 11 0 0 1 33 64 C33 58 36 52 44 42z" fill="#fff"/><path d="M78 30 a10 10 0 0 1 0 14 M84 25 a17 17 0 0 1 0 24" stroke="#A8C545" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+  <div class="lima">Segurança Alimentar</div>
+  <h1>Estufa de tomate para varanda</h1>
+  <p>Montagem passo a passo, com as medidas do projeto</p>
+</div></div>
+
+<div class="cartao" id="fim" style="opacity:0"><div class="box">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="44" cy="56" r="34" fill="#E0442E"/><path d="M44 22 l6 10 11 -2 -8 8 5 10 -14 -6 -14 6 5 -10 -8 -8 11 2z" fill="#3E8E41"/><path d="M44 42 C52 52 55 58 55 64 A11 11 0 0 1 33 64 C33 58 36 52 44 42z" fill="#fff"/><path d="M78 30 a10 10 0 0 1 0 14 M84 25 a17 17 0 0 1 0 24" stroke="#A8C545" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+  <h1>Tomate na varanda,<br>sem depender da rotina</h1>
+  <p>Estufa completa: R$ 1.324,11 em material · Versão inicial: R$ 606,31</p>
+  <p class="lima" style="margin-top:14px">Segurança Alimentar · PI Empreendedorismo · UNIFEI</p>
+</div></div>
+
+<div id="prog"><i id="progI"></i></div>
+<div id="ctl">
+  <button id="bPrev" title="Cena anterior (←)">◀◀</button>
+  <button id="bPlay" title="Reproduzir ou pausar (espaço)">Pausar</button>
+  <button id="bNext" title="Próxima cena (→)">▶▶</button>
+  <button id="bRe" title="Recomeçar (R)">Recomeçar</button>
+  <button id="bUi" title="Esconder controles para gravar (H)">Ocultar (H)</button>
+  <span id="tempo">0:00 / 5:00</span>
+</div>
+<div id="erro">Não foi possível iniciar o 3D. Abra esta página num navegador atualizado (Chrome ou Edge), com internet na primeira abertura.</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ------------------------------------------------------------------ utilitários
+const clamp01=x=>Math.min(1,Math.max(0,x));
+const ease=x=>{x=clamp01(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const easeOut=x=>{x=clamp01(x);return 1-Math.pow(1-x,3)};
+const bounce=x=>{x=clamp01(x);const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375};
+const win=(t,a,b)=>clamp01((t-a)/(b-a));
+const mix=(a,b,k)=>a+(b-a)*k;
+const v=(x,y,z)=>new THREE.Vector3(x,y,z);
+const Y=v(0,1,0);
+const brl=x=>'R$ '+x.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const ANIM=[];               // funções f(t) que posicionam tudo a partir do tempo global
+const on=(f)=>ANIM.push(f);
+
+// ------------------------------------------------------------------ cenas (5 minutos)
+const SC=[
+ {id:'abertura',t:0,  k:'',titulo:'',itens:[]},
+ {id:'medir',   t:14, k:'Etapa 1 de 9',titulo:'Medir a varanda',itens:['Piso livre de 120 × 60 cm e altura de 180 cm','Tomada aterrada a até 3 m','Conferir as horas de sol direto']},
+ {id:'corte',   t:32, k:'Etapa 2 de 9',titulo:'Plano de corte do PVC',itens:['3 barras de PVC soldável 25 mm, de 6 m','Barra 1: 2 × 174,4 · 114,4 · 100,4 · 7 × 4,4 cm','Barra 2: 100,4 · 2 × 87,4 · 2 × 84,4 · 2 × 54,4 · 4,4 cm','Barra 3: 3 × 54,4 · 4 × 48,9 cm','Perda de 0,3 cm por corte']},
+ {id:'canto',   t:64, k:'Etapa 3 de 9',titulo:'Canto de teste',itens:['Joelho 90° + niple de 4,4 cm + tê','Dedução de 1,3 cm em cada ponta encaixada','Conferir o canto antes de cortar tudo']},
+ {id:'estrutura',t:84,k:'Etapa 4 de 9',titulo:'Estrutura',itens:['Base: larguras de 100,4 cm e profundidades de 54,4 cm','Montantes: frontais de 174,4 cm, traseiros de 87,4 cm','Travessa traseira de 114,4 cm a 90 cm do piso','Topo: 4 meias barras de 48,9 cm com tê central','Travessa central do LED: 54,4 cm · total 15,1 m, 12 tês, 8 joelhos'],sub:[84,97,109,118,130,136]},
+ {id:'cobertura',t:136,k:'Etapa 5 de 9',titulo:'Cobertura',itens:['Filme agrícola transparente de 100 µm','5 faces: 7,2 m² (9,0 m² com sobreposição)','Frente em cortina enrolável com velcro','Janelas de tela antiafídeo de 50 mesh']},
+ {id:'cultivo', t:162,k:'Etapa 6 de 9',titulo:'Vasos e mudas',itens:['4 vasos de feltro de 20 L em zigue-zague','28 cm entre centros na largura e 22 cm na profundidade','Tomate cereja, haste única conduzida por fitilho']},
+ {id:'agua',    t:190,k:'Etapa 7 de 9',titulo:'Irrigação',itens:['Reservatório de 40 L (34 L úteis), fora da estufa','Bomba 12 V de 1,5 a 2 L/min, com boia de nível','Microtubo 4/7 mm e 1 gotejador por vaso','Autonomia: 7 dias no consumo típico, 4 no pico']},
+ {id:'eletrica',t:216,k:'Etapa 8 de 9',titulo:'Elétrica e sensores',itens:['ESP32, relés e fonte 12 V com fusível de 2 A','LED quantum board de 100 W a cerca de 38 cm','2 ventoinhas de 120 mm no alto da lateral','Sensores de solo, temperatura, luz e nível; câmera ESP32-CAM']},
+ {id:'operacao',t:252,k:'Etapa 9 de 9',titulo:'Em operação',itens:['Rega abaixo de 45%: pulso de 40 s, 0,25 L por vaso','LED completa a luz até 20 mol/m²/dia, das 6h às 22h','Ventoinhas acima de 28 °C ou 85% de umidade','Uma foto a cada 30 minutos']},
+ {id:'crescimento',t:284,k:'Resultado',titulo:'Colheita sem depender da rotina',itens:['Cerca de 2 a 3 meses até os primeiros cachos maduros','O morador só enche o reservatório e colhe']},
+ {id:'fim',     t:296,k:'',titulo:'',itens:[]},
+];
+const END=300;
+const T=Object.fromEntries(SC.map(s=>[s.id,s.t]));
+
+// ------------------------------------------------------------------ renderer e cena
+const host=document.getElementById('view');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){document.getElementById('erro').style.display='grid';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
+const lr=new CSS2DRenderer();lr.domElement.style.cssText='position:absolute;inset:0;pointer-events:none';host.appendChild(lr.domElement);
+const scene=new THREE.Scene();
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(renderer),0.04).texture;
+const cam=new THREE.PerspectiveCamera(36,1,1,8000);
+
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,cam));
+const bloom=new UnrealBloomPass(new THREE.Vector2(512,512),0.5,0.4,2.2);composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// céu em gradiente (dia → entardecer)
+const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+  uniforms:{top:{value:new THREE.Color(0x6fa8dc)},bot:{value:new THREE.Color(0xe6eef2)}},
+  vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 top;uniform vec3 bot;varying vec3 p;void main(){float k=smoothstep(-.05,.55,p.y);gl_FragColor=vec4(mix(bot,top,k),1.);}'}));
+scene.add(sky);
+const hemi=new THREE.HemisphereLight(0xdfeaff,0x6b5a48,.55);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1dc,2.4);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.6;
+Object.assign(sun.shadow.camera,{left:-320,right:320,top:320,bottom:-200,near:10,far:1600});
+scene.add(sun);scene.add(sun.target);sun.target.position.set(40,0,0);
+
+// ------------------------------------------------------------------ texturas geradas
+function canvasTex(w,h,draw,rep=[1,1],srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const pisoTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#9d968b';g.fillRect(0,0,w,h);
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){const b=178+rnd()*14|0;g.fillStyle=`rgb(${b},${b-6},${b-14})`;g.fillRect(i*256+3,j*256+3,250,250);
+    for(let k=0;k<900;k++){const a=rnd()*.06;g.fillStyle=`rgba(90,80,70,${a})`;g.fillRect(i*256+3+rnd()*250,j*256+3+rnd()*250,2,2)}}},[700/120,560/120]);
+const feltroTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#3a3b37';g.fillRect(0,0,w,h);for(let k=0;k<5000;k++){const c=50+rnd()*40|0;g.strokeStyle=`rgba(${c},${c},${c-4},.55)`;g.beginPath();const x=rnd()*w,y=rnd()*h,a=rnd()*6.3;g.moveTo(x,y);g.lineTo(x+Math.cos(a)*5,y+Math.sin(a)*5);g.stroke()}},[3,1]);
+const terraTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#3b2a1d';g.fillRect(0,0,w,h);for(let k=0;k<4000;k++){const c=rnd();g.fillStyle=c<.5?`rgba(25,16,10,.6)`:`rgba(110,85,60,.5)`;g.fillRect(rnd()*w,rnd()*h,2+rnd()*2,2+rnd()*2)}},[1,1]);
+const ledTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);for(let i=0;i<16;i++)for(let j=0;j<16;j++){g.fillStyle=(i+j)%5===0?'#ff4d6d':(i*j)%7===0?'#6d7dff':'#ffe6f2';g.fillRect(i*16+5,j*16+5,6,6)}},[1,1]);
+
+// ------------------------------------------------------------------ materiais
+const P=(o)=>new THREE.MeshPhysicalMaterial(o);
+const S=(o)=>new THREE.MeshStandardMaterial(o);
+const pvc=P({color:0x8b5634,roughness:.38,clearcoat:.35,clearcoatRoughness:.35});
+const pvcConex=P({color:0x7a4a2c,roughness:.42,clearcoat:.25});
+const pvcSobra=S({color:0x9a9a94,roughness:.6});
+const filme=P({color:0xffffff,transmission:.94,roughness:.09,thickness:.05,ior:1.45,metalness:0,side:THREE.DoubleSide,transparent:true,opacity:1});
+const telaM=S({color:0xf0f0ea,roughness:.8,transparent:true,opacity:.45,side:THREE.DoubleSide,alphaTest:0});
+const feltro=S({map:feltroTex,roughness:1,side:THREE.DoubleSide});
+const terra=S({map:terraTex,roughness:1});
+const haste=S({color:0x3f6e2c,roughness:.7});
+const folhaM=S({color:0x3d7a33,roughness:.55,side:THREE.DoubleSide});
+const preto=S({color:0x1c1c1c,roughness:.5});
+const cinza=S({color:0xd9d9d4,roughness:.6});
+const branco=S({color:0xf4f4f0,roughness:.5});
+const placaPCB=S({color:0x1f6b3a,roughness:.5});
+const roxoPCB=S({color:0x4b2a7a,roughness:.5});
+const aluminio=S({color:0xc9cdd1,metalness:.85,roughness:.35});
+const caixaOrg=P({color:0xdfeaf2,transmission:.7,roughness:.25,thickness:1,transparent:true,opacity:.95});
+const agua=P({color:0x2f7fc4,transmission:.55,roughness:.05,thickness:5,ior:1.33,transparent:true,opacity:.9});
+const microtubo=S({color:0x141414,roughness:.55});
+const fioV=S({color:0xc62a2a,roughness:.5});
+const fioP=S({color:0x202020,roughness:.5});
+const ledM=S({color:0xf6f6f6,roughness:.35,metalness:.1,emissive:0xffffff,emissiveMap:ledTex,emissiveIntensity:0});
+
+// ------------------------------------------------------------------ varanda
+const W=117,D=57,H=177,ZM=90,OFF=7,R=1.25;
+const piso=new THREE.Mesh(new THREE.PlaneGeometry(700,560),S({map:pisoTex,roughness:.55}));
+piso.rotation.x=-Math.PI/2;piso.position.set(60,-R,-80);piso.receiveShadow=true;scene.add(piso);
+const parede=new THREE.Mesh(new THREE.BoxGeometry(700,300,10),S({color:0xe7e1d6,roughness:.92}));parede.position.set(60,150-R,D+48);parede.receiveShadow=true;scene.add(parede);
+const rodape=new THREE.Mesh(new THREE.BoxGeometry(700,9,2),S({color:0xbdb4a6,roughness:.7}));rodape.position.set(60,3.2,D+42.5);scene.add(rodape);
+// porta de vidro de correr (à direita de quem olha de frente)
+const porta=new THREE.Group();scene.add(porta);
+for(const[x,w]of[[-200,4],[-130,4],[-60,4]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,230,6),aluminio);m.position.set(x,115,D+42);porta.add(m)}
+{const m=new THREE.Mesh(new THREE.BoxGeometry(144,4,6),aluminio);m.position.set(-130,230,D+42);porta.add(m)}
+for(const x of[-165,-95]){const g=new THREE.Mesh(new THREE.BoxGeometry(66,226,1),P({color:0xbfd8e6,transmission:.5,roughness:.05,transparent:true,opacity:.55}));g.position.set(x,113,D+43);porta.add(g)}
+// guarda-corpo de vidro na lateral
+const gc=new THREE.Group();scene.add(gc);
+{const m=new THREE.Mesh(new THREE.BoxGeometry(5,5,420),aluminio);m.position.set(-250,108,-160);gc.add(m);
+ const g=new THREE.Mesh(new THREE.BoxGeometry(1.2,100,420),P({color:0xcfe3ec,transmission:.6,roughness:.05,transparent:true,opacity:.5}));g.position.set(-250,55,-160);gc.add(g);
+ for(const z of[-370,-160,50]){const p=new THREE.Mesh(new THREE.BoxGeometry(5,110,5),aluminio);p.position.set(-250,54,z);gc.add(p)}}
+// tomada na parede, perto do reservatório
+const tomada=new THREE.Group();scene.add(tomada);
+{const p=new THREE.Mesh(new THREE.BoxGeometry(8,12,1.2),branco);p.position.set(W+78,38,D+42.4);tomada.add(p);
+ for(const dy of[-2.8,2.8]){const f=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,1.4,16),S({color:0x888888}));f.rotation.x=Math.PI/2;f.position.set(W+78,38+dy,D+41.8);tomada.add(f)}}
+
+// ------------------------------------------------------------------ rótulos 2D
+function rotulo(txt,pos,cls=''){const d=document.createElement('div');d.className='lbl '+cls;d.textContent=txt;const o=new CSS2DObject(d);o.position.copy(pos);o.visible=false;scene.add(o);return o}
+function mostra(o,t,a,b){o.visible=t>=a&&t<b}
+function linha(a,b,cor=0x1E2A22,dash=false){const g=new THREE.BufferGeometry().setFromPoints([a,b]);const m=dash?new THREE.LineDashedMaterial({color:cor,dashSize:4,gapSize:3}):new THREE.LineBasicMaterial({color:cor});const l=new THREE.Line(g,m);if(dash)l.computeLineDistances();l.visible=false;scene.add(l);return l}
+
+// ------------------------------------------------------------------ etapa 1: medir
+{const y=0.3;const c=[v(-R,y,-R),v(W+R,y,-R),v(W+R,y,D+R),v(-R,y,D+R)];
+ const ls=[0,1,2,3].map(i=>linha(c[i],c[(i+1)%4],0xE0442E,true));
+ const alt=linha(v(-R-14,0,-R),v(-R-14,H+R,-R),0x1E2A22);
+ const cotW=rotulo('120 cm',v(W/2,2,-R-16)),cotD=rotulo('60 cm',v(-R-20,2,D/2)),cotH=rotulo('180 cm',v(-R-14,H/2,-R));
+ const tom=rotulo('Tomada a até 3 m',v(W+78,58,D+40),'verde');
+ on(t=>{const a=T.medir+2,b=T.estrutura;ls.forEach((l,i)=>l.visible=t>=a+i*1.2&&t<b);
+   alt.visible=t>=a+6&&t<T.corte;mostra(cotW,t,a+1,T.corte);mostra(cotD,t,a+3,T.corte);mostra(cotH,t,a+6,T.corte);mostra(tom,t,a+9,T.corte)});}
+
+// ------------------------------------------------------------------ estrutura: segmentos, peças de corte e conexões
+const CORTE={mf:174.4,mti:87.4,mts:84.4,li:100.4,ls:48.9,tt:114.4,pr:54.4,led:54.4,ni:4.4};
+const SEG=[];const seg=(a,b,tipo,sub)=>SEG.push({a,b,tipo,sub});
+for(const z of[0,D]){seg(v(0,0,z),v(OFF,0,z),'ni',0);seg(v(W,0,z),v(W-OFF,0,z),'ni',0);seg(v(OFF,0,z),v(W-OFF,0,z),'li',0)}
+for(const x of[OFF,W-OFF])seg(v(x,0,0),v(x,0,D),'pr',0);
+seg(v(0,0,0),v(0,H,0),'mf',1);seg(v(W,0,0),v(W,H,0),'mf',1);seg(v(0,0,D),v(0,ZM,D),'mti',1);seg(v(W,0,D),v(W,ZM,D),'mti',1);
+seg(v(0,ZM,D),v(W,ZM,D),'tt',2);seg(v(0,ZM,D),v(0,H,D),'mts',2);seg(v(W,ZM,D),v(W,H,D),'mts',2);
+for(const z of[0,D]){seg(v(0,H,z),v(OFF,H,z),'ni',3);seg(v(W,H,z),v(W-OFF,H,z),'ni',3);seg(v(OFF,H,z),v(W/2,H,z),'ls',3);seg(v(W/2,H,z),v(W-OFF,H,z),'ls',3)}
+for(const x of[OFF,W-OFF])seg(v(x,H,0),v(x,H,D),'pr',3);
+seg(v(W/2,H,0),v(W/2,H,D),'led',4);
+
+// plano de corte das 3 barras (do memorial)
+const BARRAS=[
+  ['mf','mf','tt','li','ni','ni','ni','ni','ni','ni','ni'],
+  ['li','mti','mti','mts','mts','pr','pr','ni'],
+  ['pr','pr','led','ls','ls','ls','ls'],
+];
+const KERF=.3,X0=-250;
+const pecasCorte=[];
+const sobraMeshes=[];
+BARRAS.forEach((lista,b)=>{let x=0;const z=-120-b*16;
+  lista.forEach((tipo,k)=>{const L=CORTE[tipo];pecasCorte.push({tipo,b,k,len:L,xBase:X0+x+L/2,z,usado:false});x+=L+KERF});
+  const sobra=600-x;if(sobra>1){const m=new THREE.Mesh(new THREE.CylinderGeometry(R,R,sobra,20),pvcSobra);m.castShadow=true;m.quaternion.setFromUnitVectors(Y,v(1,0,0));m.userData={b,xBase:X0+x+sobra/2,k:lista.length,z,len:sobra};scene.add(m);sobraMeshes.push(m)}});
+const GAP=7;
+const posCorte=(p,t)=>{const g=GAP*ease(win(t,T.corte+8+p.b*4,T.corte+14+p.b*4));return v(p.xBase+p.k*g,0,p.z)};
+const qH=new THREE.Quaternion().setFromUnitVectors(Y,v(1,0,0));
+
+// rótulos do plano de corte
+const rotCorte=[];
+const txtCorte={mf:'174,4',mti:'87,4',mts:'84,4',li:'100,4',ls:'48,9',tt:'114,4',pr:'54,4',led:'54,4'};
+for(const p of pecasCorte)if(p.tipo!=='ni')rotCorte.push([rotulo(txtCorte[p.tipo],v(0,0,0)),p]);
+const rotNi=[0,1].map(b=>rotulo(b===0?'7 × 4,4':'4,4',v(0,0,0)));
+const rotBarra=[0,1,2].map(b=>rotulo(`Barra ${b+1} · 6 m`,v(X0-60,4,-120-b*16),'verde'));
+const rotSobra=sobraMeshes.map(m=>rotulo(`sobra ${(m.userData.len/100).toFixed(2).replace('.',',')} m`,v(0,0,0),'cinza'));
+
+// tempos de chegada de cada segmento
+const SUB=SC.find(s=>s.id==='estrutura').sub;
+const porSub=[0,1,2,3,4].map(i=>SEG.filter(s=>s.sub===i));
+porSub.forEach((lista,i)=>{const a=SUB[i]+.8,b=SUB[i+1]-.6,dur=Math.min(4.2,(b-a)*.6);
+  lista.forEach((s,k)=>{s.t0=a+(lista.length>1?k*(b-a-dur)/(lista.length-1):0);s.t1=s.t0+dur})});
+for(const s of SEG){const p=pecasCorte.find(q=>!q.usado&&q.tipo===s.tipo);p.usado=true;s.peca=p}
+
+// malhas das peças
+const tubos=[];
+for(const s of SEG){const m=new THREE.Mesh(new THREE.CylinderGeometry(R,R,s.peca.len,20),pvc);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+  const d=s.b.clone().sub(s.a);s.pf=s.a.clone().add(s.b).multiplyScalar(.5);s.qf=new THREE.Quaternion().setFromUnitVectors(Y,d.normalize());s.mesh=m;tubos.push(s)}
+const _q=new THREE.Quaternion();
+on(t=>{
+  for(const s of tubos){const m=s.mesh,p=s.peca;
+    if(t<T.corte+1){m.visible=false;continue}
+    m.visible=true;const s0=easeOut(win(t,T.corte+1+p.b*1.5,T.corte+3+p.b*1.5));
+    if(t<s.t0){m.position.copy(posCorte(p,t));m.quaternion.copy(qH);m.scale.set(1,Math.max(.001,s0),1)}
+    else{const k=ease(win(t,s.t0,s.t1));const a=posCorte(p,t);m.position.lerpVectors(a,s.pf,k);m.position.y+=Math.sin(Math.PI*k)*55;
+      _q.copy(qH).slerp(s.qf,k);m.quaternion.copy(_q);m.scale.set(1,1,1)}}
+  for(const m of sobraMeshes){const u=m.userData;m.visible=t>=T.corte+1&&t<T.cobertura;
+    const g=GAP*ease(win(t,T.corte+8+u.b*4,T.corte+14+u.b*4));m.position.set(u.xBase+u.k*g,0,u.z);
+    m.scale.set(1,Math.max(.001,easeOut(win(t,T.corte+1+u.b*1.5,T.corte+3+u.b*1.5)))*(1-ease(win(t,T.estrutura+44,T.cobertura))),1)}
+  const lab=t>=T.corte+15&&t<T.canto;
+  for(const[o,p]of rotCorte){o.visible=lab;o.position.copy(posCorte(p,t)).add(v(0,7,0))}
+  rotNi.forEach((o,b)=>{const ps=pecasCorte.filter(p=>p.b===b&&p.tipo==='ni');const c=ps.reduce((s,p)=>s.add(posCorte(p,t)),v(0,0,0)).multiplyScalar(1/ps.length);o.position.copy(c).add(v(0,7,0));o.visible=lab});
+  rotBarra.forEach((o,b)=>mostra(o,t,T.corte+2+b*1.5,T.canto));
+  rotSobra.forEach((o,i)=>{const m=sobraMeshes[i];o.position.copy(m.position).add(v(0,7,0));o.visible=lab});
+});
+
+// conexões (joelhos e tês) montadas a partir das direções dos tubos que chegam
+const NOS=new Map();const key=p=>`${p.x.toFixed(1)}|${p.y.toFixed(1)}|${p.z.toFixed(1)}`;
+for(const s of SEG)for(const[a,b]of[[s.a,s.b],[s.b,s.a]]){const k=key(a);if(!NOS.has(k))NOS.set(k,{p:a.clone(),dirs:[],t:1e9});const n=NOS.get(k);n.dirs.push(b.clone().sub(a).normalize());n.t=Math.min(n.t,s.t0+(s.t1-s.t0)*.55)}
+function conexao(dirs){const g=new THREE.Group();const c=new THREE.Mesh(new THREE.SphereGeometry(2.05,18,12),pvcConex);c.castShadow=true;g.add(c);
+  for(const d of dirs){const m=new THREE.Mesh(new THREE.CylinderGeometry(1.78,1.78,4.4,20),pvcConex);m.position.copy(d).multiplyScalar(2.3);m.quaternion.setFromUnitVectors(Y,d);m.castShadow=true;g.add(m)}return g}
+const conexoes=[];
+for(const n of NOS.values()){const g=conexao(n.dirs);g.position.copy(n.p);scene.add(g);conexoes.push({g,t:n.t-.9})}
+on(t=>{for(const c of conexoes){const k=easeOut(win(t,c.t,c.t+.8));c.g.visible=k>0;c.g.scale.setScalar(Math.max(.001,k))}});
+
+// ------------------------------------------------------------------ etapa 3: canto de teste (ampliado)
+const CT=new THREE.Group();CT.position.set(W/2,48,-78);scene.add(CT);
+const ctPecas=[];
+{const j=conexao([v(0,1,0),v(1,0,0)]);CT.add(j);ctPecas.push({o:j,d:v(-14,-10,0)});
+ const tub=(a,b,len,d)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(R,R,len,20),pvc);m.position.copy(a.clone().add(b).multiplyScalar(.5));m.quaternion.setFromUnitVectors(Y,b.clone().sub(a).normalize());m.castShadow=true;CT.add(m);ctPecas.push({o:m,d});return m};
+ tub(v(0,1.3,0),v(0,26,0),24.7,v(0,22,0));                 // montante
+ tub(v(1.3,0,0),v(5.7,0,0),4.4,v(0,0,-12));               // niple 4,4
+ const te=conexao([v(-1,0,0),v(1,0,0),v(0,0,1)]);te.position.set(7,0,0);CT.add(te);ctPecas.push({o:te,d:v(12,-8,0)});
+ tub(v(8.3,0,0),v(30,0,0),21.7,v(22,0,0));                 // largura
+ tub(v(7,0,1.3),v(7,0,22),20.7,v(0,0,22));                 // profundidade
+ ctPecas.forEach(p=>p.base=p.o.position.clone());}
+const ctRot=[rotulo('Joelho 90°',v(W/2-6,48+8,-78)),rotulo('Niple 4,4 cm',v(W/2+3.5,48-5,-80)),rotulo('Tê 90°',v(W/2+7,48+6,-76)),
+  rotulo('1,3 cm por ponta',v(W/2+18,48-6,-78),'verde')];
+on(t=>{const a=T.canto,vis=t>=a&&t<T.estrutura;CT.visible=vis;if(!vis)return;
+  const k=ease(win(t,a+3,a+10));ctPecas.forEach((p,i)=>{const kk=ease(win(t,a+2+i*.9,a+7+i*.9));p.o.position.copy(p.base).addScaledVector(p.d,1-kk)});
+  CT.scale.setScalar(Math.max(.001,easeOut(win(t,a,a+1.5))*(1-ease(win(t,T.estrutura-1.5,T.estrutura)))));
+  ctRot.forEach((o,i)=>mostra(o,t,a+9+i*1.5,T.estrutura-1.5))});
+
+// ------------------------------------------------------------------ etapa 5: cobertura (filme que desenrola)
+function painel(w,h,pos,rotY,ancora){const g=new THREE.PlaneGeometry(w,h);if(ancora==='topo')g.translate(0,-h/2,0);const m=new THREE.Mesh(g,filme);m.position.copy(pos);m.rotation.y=rotY;scene.add(m);return m}
+const fundo=painel(W+4,H+4,v(W/2,H+2,D+R+.2),0,'topo');
+const ladoD=painel(D+4,H+4,v(W+R+.2,H+2,D/2),Math.PI/2,'topo');
+const ladoE=painel(D+4,H+4,v(-R-.2,H+2,D/2),Math.PI/2,'topo');
+const teto=new THREE.Mesh((()=>{const g=new THREE.PlaneGeometry(W+4,D+4);g.translate(0,-(D+4)/2,0);return g})(),filme);teto.rotation.x=-Math.PI/2;teto.position.set(W/2,H+R+.2,D+2);scene.add(teto);
+const rolo=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,W+4,24),P({color:0xf2f6f8,transmission:.5,roughness:.25,transparent:true,opacity:.9}));rolo.rotation.z=Math.PI/2;rolo.position.set(W/2,H-6,-R-3.5);scene.add(rolo);
+const velcro=new THREE.Mesh(new THREE.BoxGeometry(W+4,3,.6),S({color:0x1d1d1d,roughness:.9}));velcro.position.set(W/2,H-1,-R-.6);scene.add(velcro);
+// telas: atrás das ventoinhas (alto, lado -x) e entrada de ar (baixo, lado +x)
+const telaV=new THREE.Mesh(new THREE.PlaneGeometry(38,18),telaM);telaV.rotation.y=Math.PI/2;telaV.position.set(-R-.4,150,D/2);scene.add(telaV);
+const telaE=new THREE.Mesh(new THREE.PlaneGeometry(30,20),telaM);telaE.rotation.y=Math.PI/2;telaE.position.set(W+R+.4,25,D/2);scene.add(telaE);
+on(t=>{const a=T.cobertura;
+  const sy=(m,k)=>{m.visible=k>0;m.scale.set(1,Math.max(.001,k),1)};
+  sy(fundo,ease(win(t,a+1,a+6)));sy(ladoD,ease(win(t,a+5,a+10)));sy(ladoE,ease(win(t,a+9,a+14)));sy(teto,ease(win(t,a+13,a+18)));
+  const kr=easeOut(win(t,a+17,a+20));rolo.visible=velcro.visible=kr>0;rolo.scale.set(1,Math.max(.001,kr),1);velcro.scale.set(Math.max(.001,kr),1,1);
+  const kt=easeOut(win(t,a+20,a+23));telaV.visible=telaE.visible=kt>0;telaV.scale.setScalar(Math.max(.001,kt));telaE.scale.setScalar(Math.max(.001,kt))});
+
+// ------------------------------------------------------------------ etapa 6: vasos, substrato, plantas
+const POTS=[[16.5,18],[44.5,40],[72.5,18],[100.5,40]];
+const leafShape=new THREE.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(3.2,3.5,.4,8.5);leafShape.quadraticCurveTo(0,9.2,-.4,8.5);leafShape.quadraticCurveTo(-3.2,3.5,0,0);
+const leafBase=new THREE.ShapeGeometry(leafShape,5);
+function planta(i){seed=101+i*37;const g=new THREE.Group();
+  const pts=[];for(let k=0;k<=10;k++){const y=k*12;pts.push(v(Math.sin(k*.9+i)*1.6,y,Math.cos(k*.7+i)*1.6))}
+  const curva=new THREE.CatmullRomCurve3(pts);
+  const geHaste=[new THREE.TubeGeometry(curva,60,.62,8)];
+  const geFolha=[];const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=v(1,1,1);
+  for(let n=0;n<10;n++){const y=8+n*11.2,u=y/120,base=curva.getPointAt(Math.min(1,u)),ang=n*2.4+i;
+    const dir=v(Math.cos(ang),.32,Math.sin(ang)).normalize();const len=15-n*.5;const fim=base.clone().addScaledVector(dir,len);
+    const pc=new THREE.CylinderGeometry(.22,.3,len,5);pc.applyMatrix4(m4.compose(base.clone().add(fim).multiplyScalar(.5),q.setFromUnitVectors(Y,dir),sc));geHaste.push(pc);
+    const fol=[[.4,1],[.4,-1],[.68,1],[.68,-1],[1,0]];
+    for(const[f,lado]of fol){const p=base.clone().addScaledVector(dir,len*f);const s=(1-n*.03)*(lado===0?1.15:1)*(.85+rnd()*.3);
+      const lg=leafBase.clone();e.set(-Math.PI/2+.35+rnd()*.3,0,0);q.setFromEuler(e);
+      const yaw=new THREE.Quaternion().setFromAxisAngle(Y,-ang+Math.PI/2+lado*1.1+(rnd()-.5)*.4);q.premultiply(yaw);
+      lg.applyMatrix4(m4.compose(p,q,v(s,s,s)));geFolha.push(lg)}}
+  const mh=new THREE.Mesh(mergeGeometries(geHaste),haste);mh.castShadow=true;g.add(mh);
+  const mf=new THREE.Mesh(mergeGeometries(geFolha),folhaM);mf.castShadow=true;g.add(mf);
+  const geTom=[];for(const yy of[34,58,82]){const u=yy/120,base=curva.getPointAt(u),ang=yy*.13+i*1.7;
+    for(let k=0;k<6;k++){const sg=new THREE.SphereGeometry(1.55+rnd()*.3,14,10);const p=base.clone().add(v(Math.cos(ang)*(4+k*1.3),-k*2.1,Math.sin(ang)*(4+k*1.3)));sg.translate(p.x,p.y,p.z);geTom.push(sg)}}
+  const tomMat=P({color:0x5f9a3a,roughness:.25,clearcoat:.6,clearcoatRoughness:.2});
+  const mt=new THREE.Mesh(mergeGeometries(geTom),tomMat);mt.castShadow=true;g.add(mt);
+  g.userData={tom:mt,tomMat};return g}
+const vasos=[],solos=[],plantas=[],fitilhos=[],sensoresSolo=[],gotejadores=[];
+POTS.forEach(([x,z],i)=>{
+  const vg=new THREE.Group();const corpo=new THREE.Mesh(new THREE.CylinderGeometry(15,14,28,40,1,true),feltro);corpo.position.y=14;corpo.castShadow=corpo.receiveShadow=true;vg.add(corpo);
+  const aro=new THREE.Mesh(new THREE.TorusGeometry(15,.7,8,40),S({color:0x2a2b28,roughness:1}));aro.rotation.x=Math.PI/2;aro.position.y=28;vg.add(aro);
+  const fundoV=new THREE.Mesh(new THREE.CircleGeometry(14,32),feltro);fundoV.rotation.x=-Math.PI/2;fundoV.position.y=.2;vg.add(fundoV);
+  for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.TorusGeometry(3.2,.5,6,16,Math.PI),S({color:0x2a2b28,roughness:1}));a.position.set(s*15,25,0);a.rotation.y=Math.PI/2;vg.add(a)}
+  vg.position.set(x,0,z);scene.add(vg);vasos.push(vg);
+  const so=new THREE.Mesh(new THREE.CylinderGeometry(14.3,14.3,1,40),terra);so.position.set(x,2,z);so.receiveShadow=true;scene.add(so);solos.push(so);
+  const pl=planta(i);pl.position.set(x,27.4,z);scene.add(pl);plantas.push(pl);
+  const fi=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,1,6),branco);scene.add(fi);fitilhos.push({m:fi,x:x+1,z});
+  const ss=new THREE.Group();const pcb=new THREE.Mesh(new THREE.BoxGeometry(2.2,9,.5),placaPCB);ss.add(pcb);const cab=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.2,.9),preto);cab.position.y=4.8;ss.add(cab);
+  ss.position.set(x-9,0,z-4);ss.rotation.y=.6;scene.add(ss);sensoresSolo.push(ss);
+});
+const rotZig=[rotulo('28 cm',v(30.5,32,10)),rotulo('22 cm',v(58,32,29)),rotulo('36 cm entre vizinhos',v(30,40,29),'verde')];
+const crescimento=t=>t<T.cultivo+15?0:t<T.cultivo+20?.15*ease(win(t,T.cultivo+15,T.cultivo+20)):t<T.operacao?.15:t<T.crescimento?mix(.15,.35,win(t,T.operacao,T.crescimento)):mix(.35,1,ease(win(t,T.crescimento,T.crescimento+10)));
+const verde=new THREE.Color(0x5f9a3a),verm=new THREE.Color(0xd8341f);
+on(t=>{const a=T.cultivo;
+  vasos.forEach((vg,i)=>{const k=win(t,a+1+i*2.2,a+3.4+i*2.2);vg.visible=k>0;vg.position.y=(1-bounce(k))*90});
+  solos.forEach((s,i)=>{const k=ease(win(t,a+10+i*.6,a+13+i*.6));s.visible=k>0;s.position.y=mix(1,26.9,k)});
+  rotZig.forEach((o,i)=>mostra(o,t,a+9+i,a+16));
+  const g=crescimento(t);
+  plantas.forEach((p,i)=>{p.visible=g>0;const sx=mix(.3,1,g),sy=mix(.08,1,g);p.scale.set(sx,Math.max(.001,sy),sx);
+    const u=p.userData,kt=clamp01((g-.55)/.2);u.tom.visible=kt>0;u.tom.scale.setScalar(Math.max(.001,kt));u.tomMat.color.copy(verde).lerp(verm,ease(win(g,.72,.98)))});
+  fitilhos.forEach(f=>{const k=ease(win(t,a+21,a+25));f.m.visible=k>0;const y0=40,len=(H-y0)*k;f.m.scale.set(1,Math.max(.001,len),1);f.m.position.set(f.x,H-len/2,f.z)});
+});
+
+// ------------------------------------------------------------------ etapa 7: irrigação
+const RX=W+16;
+const reserv=new THREE.Group();scene.add(reserv);
+{const cx=RX+19.5,cz=D/2;
+ const caixa=new THREE.Mesh(new THREE.BoxGeometry(39,26,58),caixaOrg);caixa.position.set(cx,13,cz);caixa.castShadow=true;reserv.add(caixa);
+ const borda=new THREE.Mesh(new THREE.BoxGeometry(41,1.4,60),S({color:0xbfc9cf,roughness:.5}));borda.position.set(cx,26.2,cz);reserv.add(borda);}
+const aguaM=new THREE.Mesh((()=>{const g=new THREE.BoxGeometry(37,24,56);g.translate(0,12,0);return g})(),agua);aguaM.position.set(RX+19.5,.8,D/2);scene.add(aguaM);
+const tampa=new THREE.Mesh(new THREE.BoxGeometry(41,1.6,60),S({color:0x35393c,roughness:.6}));tampa.position.set(RX+19.5,27.6,D/2);scene.add(tampa);
+const bomba=new THREE.Group();{const mot=new THREE.Mesh(new THREE.CylinderGeometry(2.8,2.8,7,24),S({color:0x2b2b2b,metalness:.5,roughness:.35}));mot.rotation.z=Math.PI/2;bomba.add(mot);
+ const cab=new THREE.Mesh(new THREE.BoxGeometry(4.4,5.6,5.6),S({color:0x111111,roughness:.5}));cab.position.x=-5;bomba.add(cab);
+ for(const dz of[-1.5,1.5]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,3,10),preto);b.position.set(-5,3.6,dz);bomba.add(b)}}
+bomba.position.set(RX+12,31.6,D/2+14);scene.add(bomba);
+const boia=new THREE.Group();{const h=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,16,8),branco);h.position.y=8;boia.add(h);const f=new THREE.Mesh(new THREE.CylinderGeometry(2,2,3.2,16),branco);f.position.y=4;boia.add(f)}
+boia.position.set(RX+30,6,D/2-10);scene.add(boia);
+function tuboAnimado(pts,r,mat,tension=.0){const c=new THREE.CatmullRomCurve3(pts,false,'catmullrom',tension);const g=new THREE.TubeGeometry(c,Math.max(20,pts.length*24),r,8);const m=new THREE.Mesh(g,mat);m.castShadow=true;m.geometry.setDrawRange(0,0);scene.add(m);return {m,n:g.index.count}}
+const desenha=(o,k)=>{o.m.visible=k>0;o.m.geometry.setDrawRange(0,Math.floor(o.n*k/6)*6)};
+const zT=D-2.5,yT=46;
+const tuboPrin=tuboAnimado([v(RX+7,34.6,D/2+15.5),v(RX+7,yT,D/2+15.5),v(RX,yT,zT),v(W+R+2,yT,zT),v(W/2,yT,zT),v(10,yT,zT)],.45,microtubo,.1);
+const ramais=POTS.map(([x,z])=>{const gp=v(x+8,29.2,z+8);return {gp,t:tuboAnimado([v(x,yT,zT),v(x+5,yT-4,(zT+gp.z)/2+3),gp.clone().add(v(0,5,0)),gp],.32,microtubo,.3)}});
+ramais.forEach(r=>{const go=new THREE.Group();const c=new THREE.Mesh(new THREE.ConeGeometry(.9,2.6,12),S({color:0xd23b2a,roughness:.5}));c.rotation.x=Math.PI;go.add(c);
+  go.position.copy(r.gp).add(v(0,-.4,0));scene.add(go);gotejadores.push(go)});
+const gotas=[];for(const r of ramais)for(let k=0;k<3;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),agua);scene.add(m);gotas.push({m,p:r.gp,k})}
+on(t=>{const a=T.agua;
+  const kr=ease(win(t,a+1,a+5));reserv.visible=kr>0;reserv.position.x=(1-kr)*90;
+  const nivel=t<a+5?0:t<T.operacao?ease(win(t,a+5,a+9))*.85:mix(.85,.82,win(t,T.operacao,END));
+  aguaM.visible=nivel>0&&kr>=1;aguaM.scale.set(1,Math.max(.001,nivel),1);
+  const kt=easeOut(win(t,a+9,a+10.5));tampa.visible=kt>0;tampa.position.y=27.6+(1-kt)*40;
+  const kb=easeOut(win(t,a+10,a+12));bomba.visible=kb>0;bomba.scale.setScalar(Math.max(.001,kb));
+  const kf=easeOut(win(t,a+11,a+12.5));boia.visible=kf>0;boia.scale.setScalar(Math.max(.001,kf));
+  desenha(tuboPrin,ease(win(t,a+12.5,a+19)));ramais.forEach((r,i)=>desenha(r.t,ease(win(t,a+18+i*.8,a+20.5+i*.8))));
+  gotejadores.forEach((g,i)=>{const k=easeOut(win(t,a+20.5+i*.8,a+21.5+i*.8));g.visible=k>0;g.scale.setScalar(Math.max(.001,k))});
+  const pulso=(t>=T.operacao+14&&t<T.operacao+20)||(t>=T.operacao+24&&t<T.operacao+27);
+  for(const d of gotas){d.m.visible=pulso;if(pulso){const f=((t*1.6+d.k/3)%1);d.m.position.copy(d.p).add(v(0,-1.8-f*2.4,0));d.m.scale.setScalar(1-f*.5)}}
+});
+
+// ------------------------------------------------------------------ etapa 8: elétrica e sensores
+const caixaEl=new THREE.Group();{const c=new THREE.Mesh(new THREE.BoxGeometry(20,20,10),S({color:0xe6e6e0,roughness:.45}));c.castShadow=true;caixaEl.add(c);
+ const tp=new THREE.Mesh(new THREE.BoxGeometry(20.6,1,11),S({color:0xd4d4cd,roughness:.45}));tp.position.y=10.4;caixaEl.add(tp);
+ const ped=new THREE.Mesh(new THREE.BoxGeometry(24,1,14),S({color:0xd4d4cd,roughness:.45}));ped.position.y=11.2;caixaEl.add(ped);}
+const ledInd=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),S({color:0x30ff60,emissive:0x30ff60,emissiveIntensity:0}));ledInd.position.set(-6,6,-5.1);caixaEl.add(ledInd);
+caixaEl.position.set(RX+19.5,52,D/2+10);scene.add(caixaEl);
+const ledY=H-38;
+const ledG=new THREE.Group();{const placa=new THREE.Mesh(new THREE.BoxGeometry(30,1.2,30),aluminio);ledG.add(placa);
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(28,28),ledM);face.rotation.x=Math.PI/2;face.position.y=-.65;ledG.add(face);
+ const dr=new THREE.Mesh(new THREE.BoxGeometry(10,2.5,5),preto);dr.position.y=1.9;ledG.add(dr);}
+scene.add(ledG);
+const cordas=[-12,12].map(dz=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,1,6),preto);scene.add(m);return {m,dz}});
+const spot=new THREE.SpotLight(0xff9fe0,0,260,Math.PI/3.2,.6,1.2);spot.castShadow=false;scene.add(spot);scene.add(spot.target);
+const fans=[17,40].map(z=>{const g=new THREE.Group();
+  for(const[dy,dz,h,d]of[[5.6,0,1,12],[-5.6,0,1,12],[0,5.6,12,1],[0,-5.6,12,1]]){const f=new THREE.Mesh(new THREE.BoxGeometry(2.5,h,d),preto);f.position.set(0,dy,dz);g.add(f)}
+  const anel=new THREE.Mesh(new THREE.TorusGeometry(5.3,.35,8,32),preto);anel.rotation.y=Math.PI/2;g.add(anel);
+  const rot=new THREE.Group();const cubo=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,2,18),S({color:0x2a2a2a}));cubo.rotation.z=Math.PI/2;rot.add(cubo);
+  for(let k=0;k<7;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(.3,3.6,1.6),S({color:0x262626,roughness:.4}));b.position.y=3.3;const piv=new THREE.Group();piv.rotation.x=k*2*Math.PI/7;b.rotation.y=.45;piv.add(b);rot.add(piv)}
+  g.add(rot);g.position.set(-R-2.2,152,z);scene.add(g);return {g,rot}});
+const dht=new THREE.Group();{const c=new THREE.Mesh(new THREE.BoxGeometry(1.6,4,2.6),branco);dht.add(c);const gr=new THREE.Mesh(new THREE.BoxGeometry(1.7,2.4,2.2),S({color:0xdadada,roughness:.9}));gr.position.y=.4;dht.add(gr)}
+dht.position.set(W-20,ZM+8,D-2.5);scene.add(dht);
+const bh=new THREE.Mesh(new THREE.BoxGeometry(3.2,.4,2),roxoPCB);bh.position.set(W/2+20,H-4,D/2);scene.add(bh);
+const camG=new THREE.Group();{const c=new THREE.Mesh(new THREE.BoxGeometry(4,4,2.6),preto);camG.add(c);const l=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1.4,16),S({color:0x111111,metalness:.6,roughness:.2}));l.rotation.x=Math.PI/2;l.position.z=1.6;camG.add(l)}
+camG.position.set(W/2,H-6,3.5);camG.rotation.x=.5;scene.add(camG);
+const cabos=[
+  tuboAnimado([v(RX+12,52,D/2+10),v(RX+2,60,D-1),v(W+R+1,100,D-1),v(W,100,D+R+1.5),v(W/2,100,D+R+1.5),v(0,100,D+R+1.5),v(-R-1.5,150,D+R),v(-R-1.5,152,40)],.32,fioV,.2),
+  tuboAnimado([v(RX+16,48,D/2+10),v(RX+12,36,D/2+15),v(RX+10,33,D/2+14)],.32,fioP,.2),
+  tuboAnimado([v(RX+19,62,D/2+10),v(W+R+1,120,D-1),v(W,H,D+R+1.5),v(W/2,H+1,D+R+1.5),v(W/2,H+1.6,D/2+12)],.32,fioV,.2),
+  tuboAnimado([v(RX+24,60,D/2+10),v(W+R+1,ZM,D+R+1.4),v(W-20,ZM+1,D+R+1.2),v(W-20,ZM+6,D-2.5)],.3,fioP,.2),
+];
+on(t=>{const a=T.eletrica;
+  const kc=easeOut(win(t,a+1,a+4));caixaEl.visible=kc>0;caixaEl.position.y=52+(1-kc)*60;
+  cabos.forEach((c,i)=>desenha(c,ease(win(t,a+4+i*2,a+12+i*2))));
+  const kl=ease(win(t,a+8,a+14));ledG.visible=kl>0;const yb=mix(H-2,ledY,kl);ledG.position.set(W/2,yb,D/2);
+  cordas.forEach(c=>{c.m.visible=kl>0;const len=H-yb;c.m.scale.set(1,Math.max(.001,len),1);c.m.position.set(W/2,yb+len/2,D/2+c.dz)});
+  fans.forEach((f,i)=>{const k=easeOut(win(t,a+14+i,a+16+i));f.g.visible=k>0;f.g.position.x=-R-2.2-(1-k)*40});
+  sensoresSolo.forEach((s,i)=>{const k=ease(win(t,a+18+i*1.2,a+20+i*1.2));s.visible=k>0;s.position.y=mix(60,27.5,k)});
+  const kd=easeOut(win(t,a+24,a+25.5));dht.visible=kd>0;dht.scale.setScalar(Math.max(.001,kd));
+  const kh=easeOut(win(t,a+25.5,a+27));bh.visible=kh>0;bh.scale.setScalar(Math.max(.001,kh));
+  const kk=easeOut(win(t,a+27,a+29));camG.visible=kk>0;camG.scale.setScalar(Math.max(.001,kk));
+  ledInd.material.emissiveIntensity=t>=a+31?2.5:0;
+  // operação: LED e ventoinhas
+  const ledOn=ease(win(t,T.operacao+6,T.operacao+9));ledM.emissiveIntensity=ledOn*8;spot.intensity=ledOn*9000;
+  spot.position.set(W/2,yb-2,D/2);spot.target.position.set(W/2,0,D/2);
+  const fanOn=t>=T.operacao+10&&t<T.operacao+28;fans.forEach(f=>{f.rot.rotation.x=fanOn?(t-T.operacao-10)*28:0});
+});
+
+// ------------------------------------------------------------------ luz do dia, entardecer e painel
+const ceuDia=[new THREE.Color(0x6fa8dc),new THREE.Color(0xe6eef2)],ceuTarde=[new THREE.Color(0x2c3e6b),new THREE.Color(0xf0a35e)];
+const solDia=v(-260,380,-240),solTarde=v(-460,120,-160);
+const cSolDia=new THREE.Color(0xfff1dc),cSolTarde=new THREE.Color(0xffa766);
+const el=id=>document.getElementById(id);
+on(t=>{const k=ease(win(t,T.operacao,T.operacao+8))*(1-ease(win(t,T.crescimento,T.crescimento+4)));
+  sky.material.uniforms.top.value.copy(ceuDia[0]).lerp(ceuTarde[0],k);sky.material.uniforms.bot.value.copy(ceuDia[1]).lerp(ceuTarde[1],k);
+  sun.position.lerpVectors(solDia,solTarde,k);sun.color.copy(cSolDia).lerp(cSolTarde,k);sun.intensity=mix(2.4,.9,k);hemi.intensity=mix(.5,.2,k);
+  renderer.toneMappingExposure=mix(.82,.95,k);
+  // painel
+  const a=T.operacao,pv=t>=a+2&&t<T.crescimento+2;el('painel').style.opacity=pv?1:0;
+  if(pv){const solo=t<a+14?mix(47,44,win(t,a+2,a+14)):t<a+20?mix(44,55,win(t,a+14,a+20)):mix(55,53,win(t,a+20,T.crescimento));
+    const bomba=t>=a+14&&t<a+20;const luz=mix(12.4,20,win(t,a+6,a+28));const ledOn=t>=a+6&&luz<20;const temp=t<a+10?mix(26,29.4,win(t,a+2,a+10)):mix(29.4,26.8,win(t,a+10,a+28));const fan=t>=a+10&&t<a+28;
+    el('pSolo').textContent=solo.toFixed(0)+'%';el('pSolo').className=solo<45?'on':'';
+    el('pBomba').textContent=bomba?'regando (40 s)':'desligada';el('pBomba').className=bomba?'on':'';
+    el('pLuz').textContent=luz.toFixed(1).replace('.',',')+' de 20 mol/m²';
+    el('pLed').textContent=ledOn?'ligado':'desligado';el('pLed').className=ledOn?'on':'';
+    el('pTemp').textContent=temp.toFixed(1).replace('.',',')+' °C';el('pTemp').className=temp>28?'on':'';
+    el('pFan').textContent=fan?'ligadas':'desligadas';el('pFan').className=fan?'on':'';
+    el('pRes').textContent=(34*mix(1,.965,win(t,a,END))).toFixed(1).replace('.',',')+' L'}
+});
+
+// ------------------------------------------------------------------ custo acumulado (planilha do projeto)
+const CUSTO=[[T.estrutura+2,169.30,'+ R$ 169,30 · tubos, conexões e cola'],[T.cobertura+2,147.10,'+ R$ 147,10 · filme, tela e velcro'],[T.cultivo+2,186.04,'+ R$ 186,04 · vasos, substrato e mudas'],
+  [T.agua+2,174.46,'+ R$ 174,46 · reservatório, bomba e gotejo'],[T.eletrica+2,647.21,'+ R$ 647,21 · eletrônica, LED e sensores']];
+on(t=>{el('custo').style.opacity=t>=T.estrutura&&t<T.fim?1:0;let tot=0,d='';
+  for(const[a,val,txt]of CUSTO){tot+=val*ease(win(t,a,a+3));if(t>=a&&t<a+10)d=txt}
+  el('custoV').textContent=brl(tot);el('custoD').textContent=d});
+
+// ------------------------------------------------------------------ câmera programada
+const C0=v(58,85,28);
+const KEYS=[
+ [0,v(-430,270,-560),v(58,80,28)],[12,v(-300,210,-420),v(58,80,28)],
+ [16,v(70,330,-330),v(58,40,28)],[30,v(-170,250,-340),v(58,70,28)],
+ [35,v(60,300,-560),v(60,0,-140)],[50,v(170,240,-500),v(80,0,-140)],[62,v(120,220,-470),v(80,0,-140)],
+ [66,v(W/2+48,78,-150),v(W/2+6,48,-78)],[81,v(W/2-38,90,-145),v(W/2+6,48,-78)],
+ [86,v(-190,210,-380),v(58,50,-30)],[108,v(-280,240,-300),v(58,85,28)],[134,v(220,250,-340),v(58,90,28)],
+ [139,v(280,220,-300),v(58,90,28)],[160,v(-260,200,-300),v(58,85,28)],
+ [164,v(58,260,-190),v(58,20,28)],[178,v(-70,170,-170),v(58,30,28)],[189,v(-130,150,-210),v(58,40,28)],
+ [193,v(340,150,-190),v(W+30,30,28)],[214,v(260,120,-140),v(90,38,28)],
+ [219,v(330,190,-170),v(W+30,70,D)],[228,v(58,170,-175),v(58,140,28)],[240,v(-110,95,-150),v(58,30,28)],[251,v(-230,200,-280),v(58,90,28)],
+ [255,v(-260,190,-300),v(58,85,28)],[270,v(-50,125,-220),v(58,75,28)],[283,v(170,150,-270),v(58,85,28)],
+ [287,v(250,190,-310),v(58,90,28)],[295,v(-210,170,-330),v(58,85,28)],
+ [300,v(-400,250,-500),v(58,80,28)]
+];
+const _p=v(0,0,0),_t=v(0,0,0);
+function camera(t){let i=0;while(i<KEYS.length-1&&t>KEYS[i+1][0])i++;
+  const[a,pa,ta]=KEYS[i],[b,pb,tb]=KEYS[Math.min(i+1,KEYS.length-1)];const k=b>a?ease(win(t,a,b)):1;
+  _p.lerpVectors(pa,pb,k);_t.lerpVectors(ta,tb,k);
+  const f=Math.max(1,(16/9)/cam.aspect*.9);_p.sub(_t).multiplyScalar(f).add(_t);
+  cam.position.copy(_p);cam.lookAt(_t)}
+
+// ------------------------------------------------------------------ legendas
+const leg=el('legenda');let cenaAtual=-1,itemAtual=-1;
+function legendas(t){let i=0;while(i<SC.length-1&&t>=SC[i+1].t)i++;const s=SC[i];
+  if(i!==cenaAtual){cenaAtual=i;itemAtual=-1;leg.classList.add('oculta');
+    setTimeout(()=>{if(cenaAtual!==i)return;el('kicker').textContent=s.k;el('titulo').textContent=s.titulo;
+      el('itens').innerHTML=s.itens.map(x=>`<li>${x}</li>`).join('');if(s.itens.length)leg.classList.remove('oculta')},450)}
+  let it=s.itens.length-1;
+  if(s.sub){it=0;while(it<s.sub.length-2&&t>=s.sub[it+1])it++}
+  else if(s.itens.length){const dur=(SC[i+1]?.t??END)-s.t;it=Math.min(s.itens.length-1,Math.floor((t-s.t)/(dur*.8/s.itens.length)))}
+  if(it!==itemAtual){itemAtual=it;[...el('itens').children].forEach((li,j)=>li.classList.toggle('on',s.sub?j===it:j<=it))}
+  el('abertura').style.opacity=t<T.medir-1.5?ease(win(t,.8,2.5)):0;
+  el('fim').style.opacity=ease(win(t,T.fim,T.fim+2));
+  el('marca').style.opacity=t<T.medir-1.5||t>=T.fim?0:1}
+
+// ------------------------------------------------------------------ relógio, controles e laço
+const qs=new URLSearchParams(location.search);
+let tempo=+(qs.get('t')||0),tocando=qs.get('pause')!=='1',ult=performance.now(),vel=1;
+if(qs.get('ui')==='0')document.body.classList.add('sem-ui');
+const marcas=el('prog');SC.forEach(s=>{if(s.t>0){const m=document.createElement('s');m.style.left=(s.t/END*100)+'%';marcas.appendChild(m)}});
+const ir=t=>{tempo=Math.max(0,Math.min(END,t));cenaAtual=-1};
+const cenaIdx=()=>{let i=0;while(i<SC.length-1&&tempo>=SC[i+1].t)i++;return i};
+el('bPlay').onclick=()=>{tocando=!tocando};el('bRe').onclick=()=>{ir(0);tocando=true};
+el('bPrev').onclick=()=>{const i=cenaIdx();ir(tempo-SC[i].t>2?SC[i].t:SC[Math.max(0,i-1)].t)};
+el('bNext').onclick=()=>{const i=cenaIdx();ir(SC[Math.min(SC.length-1,i+1)].t)};
+el('bUi').onclick=()=>document.body.classList.toggle('sem-ui');
+marcas.onclick=e=>{const r=marcas.getBoundingClientRect();ir((e.clientX-r.left)/r.width*END)};
+addEventListener('keydown',e=>{if(e.code==='Space'){tocando=!tocando;e.preventDefault()}
+  else if(e.code==='ArrowRight')el('bNext').onclick();else if(e.code==='ArrowLeft')el('bPrev').onclick();
+  else if(e.key==='r'||e.key==='R'){ir(0);tocando=true}else if(e.key==='h'||e.key==='H')el('bUi').onclick();
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
+let ocio;addEventListener('mousemove',()=>{document.body.classList.remove('ocioso');clearTimeout(ocio);ocio=setTimeout(()=>document.body.classList.add('ocioso'),2500)});
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+function tamanho(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);composer.setSize(w,h);lr.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',tamanho);tamanho();
+
+function quadro(){const agora=performance.now();const dt=Math.min(.1,(agora-ult)/1000);ult=agora;
+  if(tocando)tempo=Math.min(END,tempo+dt*vel);
+  for(const f of ANIM)f(tempo);
+  camera(tempo);legendas(tempo);
+  el('progI').style.width=(tempo/END*100)+'%';el('tempo').textContent=`${fmt(tempo)} / ${fmt(END)}`;el('bPlay').textContent=tocando?'Pausar':'Reproduzir';
+  composer.render();lr.render(scene,cam);
+  window.__t=tempo;window.__ok=true}
+renderer.setAnimationLoop(quadro);
+</script>
+</body>
+</html>
